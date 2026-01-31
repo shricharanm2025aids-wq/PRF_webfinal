@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AppHeader } from './AppHeader';
 import { Button } from './ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
 import { Badge } from './ui/badge';
 import { Skeleton } from './ui/skeleton';
+import { GeeViewer } from './GeeViewer';
 import type { PersonalDetails } from './PersonalDetailsPage';
 import type { LandData } from '../App';
 import { 
@@ -67,6 +68,11 @@ export function Dashboard({ onNavigate, onLogout, userData }: DashboardProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [alerts, setAlerts] = useState(MOCK_ALERTS);
   const [mutedAlerts, setMutedAlerts] = useState<string[]>([]);
+  
+  // NDVI data state for synchronization with gee.html
+  const [cropHealth, setCropHealth] = useState<string>('Good');
+  const [ndviMean, setNdviMean] = useState<string>('0.720');
+  const [lastUpdate, setLastUpdate] = useState<string>('2h ago');
 
   const { personalDetails, lands, activeLandId, lastUpdated } = userData;
   const activeLand = lands.find(land => land.id === activeLandId);
@@ -74,8 +80,61 @@ export function Dashboard({ onNavigate, onLogout, userData }: DashboardProps) {
 
   const visibleAlerts = alerts.filter(alert => !mutedAlerts.includes(alert.id));
 
+  // Load NDVI data from localStorage on component mount
+  useEffect(() => {
+    const loadNDVIData = () => {
+      try {
+        const storedHealth = localStorage.getItem('ndvi_crop_health');
+        const storedMean = localStorage.getItem('ndvi_mean');
+        const storedUpdate = localStorage.getItem('ndvi_last_update');
+        
+        if (storedHealth) setCropHealth(storedHealth);
+        if (storedMean) setNdviMean(storedMean);
+        if (storedUpdate) setLastUpdate(storedUpdate);
+        
+        console.log('✅ Dashboard loaded NDVI data:', { storedHealth, storedMean, storedUpdate });
+      } catch (error) {
+        console.error('❌ Error loading NDVI data:', error);
+      }
+    };
+    
+    // Load initial data
+    loadNDVIData();
+    
+    // Listen for NDVI data updates from gee.html
+    const handleNDVIUpdate = (event: any) => {
+      const { status, mean, lastUpdate: update } = event.detail;
+      if (status) setCropHealth(status);
+      if (mean) setNdviMean(mean.toFixed(3));
+      if (update) setLastUpdate(update);
+      
+      console.log('✅ Dashboard received NDVI update:', event.detail);
+    };
+    
+    window.addEventListener('ndviDataUpdated', handleNDVIUpdate);
+    
+    // Cleanup listener on unmount
+    return () => {
+      window.removeEventListener('ndviDataUpdated', handleNDVIUpdate);
+    };
+  }, []);
+
   const handleRefresh = () => {
     setIsLoading(true);
+    
+    // Reload NDVI data from localStorage when refreshing
+    try {
+      const storedHealth = localStorage.getItem('ndvi_crop_health');
+      const storedMean = localStorage.getItem('ndvi_mean');
+      const storedUpdate = localStorage.getItem('ndvi_last_update');
+      
+      if (storedHealth) setCropHealth(storedHealth);
+      if (storedMean) setNdviMean(storedMean);
+      if (storedUpdate) setLastUpdate(storedUpdate);
+    } catch (error) {
+      console.error('❌ Error refreshing NDVI data:', error);
+    }
+    
     setTimeout(() => setIsLoading(false), 1500);
   };
 
@@ -185,10 +244,9 @@ export function Dashboard({ onNavigate, onLogout, userData }: DashboardProps) {
                     <Skeleton className="h-8 w-20" />
                   ) : (
                     <>
-                      <p className="text-[28px] text-[#2c3e2d]" style={{ fontWeight: 600 }}>Good</p>
+                      <p className="text-[28px] text-[#2c3e2d]" style={{ fontWeight: 600 }}>{cropHealth}</p>
                       <p className="text-[13px] text-[#4a7c59] flex items-center gap-1 mt-1">
-                        <TrendingUp className="h-3.5 w-3.5" />
-                        +5% from last week
+                        NDVI Mean: {ndviMean}
                       </p>
                     </>
                   )}
@@ -245,8 +303,8 @@ export function Dashboard({ onNavigate, onLogout, userData }: DashboardProps) {
                     <Skeleton className="h-8 w-28" />
                   ) : (
                     <>
-                      <p className="text-[28px] text-[#2c3e2d]" style={{ fontWeight: 600 }}>2h ago</p>
-                      <p className="text-[13px] text-[#6b7669] mt-1">Jan 25, 2:30 PM</p>
+                      <p className="text-[28px] text-[#2c3e2d]" style={{ fontWeight: 600 }}>{lastUpdate}</p>
+                      <p className="text-[13px] text-[#6b7669] mt-1">NDVI data synchronized</p>
                     </>
                   )}
                 </CardContent>
@@ -314,13 +372,10 @@ export function Dashboard({ onNavigate, onLogout, userData }: DashboardProps) {
                       </div>
                       
                       <div className="pt-3 border-t border-[#e8e6e1]">
-                        <div className="aspect-video bg-gradient-to-br from-[#6b8e5f] to-[#4a7c59] rounded-lg flex items-center justify-center text-white">
-                          <div className="text-center">
-                            <Leaf className="h-12 w-12 mx-auto mb-2 opacity-60" />
-                            <p className="text-[13px] opacity-80">Satellite/NDVI View</p>
-                            <p className="text-[11px] opacity-60 mt-1">Coming soon</p>
-                          </div>
-                        </div>
+                        <GeeViewer 
+                          landId={activeLand.id}
+                          showFullInterface={false}
+                        />
                       </div>
 
                       {lastUpdated && (

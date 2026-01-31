@@ -32,7 +32,15 @@ const landValidation = [
     .withMessage('Invalid survey number format'),
   body('address')
     .optional()
-    .trim()
+    .trim(),
+  body('latitude')
+    .optional()
+    .isFloat({ min: -90, max: 90 })
+    .withMessage('Latitude must be a decimal number between -90 and 90'),
+  body('longitude')
+    .optional()
+    .isFloat({ min: -180, max: 180 })
+    .withMessage('Longitude must be a decimal number between -180 and 180')
 ];
 
 // Routes

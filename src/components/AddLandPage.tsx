@@ -37,6 +37,8 @@ export function AddLandPage({ onBack, onSave, username }: AddLandPageProps) {
     city: '',
     surveyNumber: '',
     address: '',
+    latitude: '',
+    longitude: '',
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [touched, setTouched] = useState<Record<string, boolean>>({});
@@ -78,6 +80,16 @@ export function AddLandPage({ onBack, onSave, username }: AddLandPageProps) {
           error = 'Invalid survey number format';
         }
         break;
+      case 'latitude':
+        if (value && (isNaN(parseFloat(value)) || parseFloat(value) < -90 || parseFloat(value) > 90)) {
+          error = 'Latitude must be between -90 and 90';
+        }
+        break;
+      case 'longitude':
+        if (value && (isNaN(parseFloat(value)) || parseFloat(value) < -180 || parseFloat(value) > 180)) {
+          error = 'Longitude must be between -180 and 180';
+        }
+        break;
     }
 
     setErrors(prev => ({ ...prev, [field]: error }));
@@ -89,16 +101,31 @@ export function AddLandPage({ onBack, onSave, username }: AddLandPageProps) {
 
     // Validate all fields
     const newErrors: Record<string, string> = {};
-    ['state', 'city', 'surveyNumber'].forEach(field => {
+    ['state', 'city', 'surveyNumber', 'latitude', 'longitude'].forEach(field => {
       const error = validateField(field, formData[field as keyof typeof formData]);
       if (error) newErrors[field] = error;
     });
 
     setErrors(newErrors);
-    setTouched({ state: true, city: true, surveyNumber: true, address: true });
+    setTouched({ state: true, city: true, surveyNumber: true, address: true, latitude: true, longitude: true });
 
     if (Object.keys(newErrors).length === 0) {
-      onSave(formData);
+      const dataToSave: any = {
+        state: formData.state,
+        city: formData.city,
+        surveyNumber: formData.surveyNumber,
+        address: formData.address
+      };
+      
+      // Only include coordinates if they have values
+      if (formData.latitude) {
+        dataToSave.latitude = parseFloat(formData.latitude);
+      }
+      if (formData.longitude) {
+        dataToSave.longitude = parseFloat(formData.longitude);
+      }
+      
+      onSave(dataToSave);
     }
   };
 
@@ -212,6 +239,53 @@ export function AddLandPage({ onBack, onSave, username }: AddLandPageProps) {
                       {errors.surveyNumber}
                     </p>
                   )}
+                </div>
+
+                {/* Latitude and Longitude */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div className="space-y-2">
+                    <Label htmlFor="latitude">Latitude (Optional)</Label>
+                    <Input
+                      id="latitude"
+                      type="text"
+                      placeholder="e.g., 12.9716"
+                      value={formData.latitude}
+                      onChange={(e) => handleFieldChange('latitude', e.target.value)}
+                      onBlur={() => handleBlur('latitude')}
+                      className={`h-12 bg-[#f5f4f0] border-transparent focus:border-[#4a7c59] focus:bg-white transition-all ${
+                        errors.latitude && touched.latitude ? 'border-[#c44536] focus:border-[#c44536]' : ''
+                      }`}
+                    />
+                    {errors.latitude && touched.latitude && (
+                      <p className="text-[13px] text-[#c44536] flex items-center gap-1">
+                        <AlertCircle className="h-3.5 w-3.5" />
+                        {errors.latitude}
+                      </p>
+                    )}
+                    <p className="text-[11px] text-[#6b7669]">Range: -90 to 90</p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="longitude">Longitude (Optional)</Label>
+                    <Input
+                      id="longitude"
+                      type="text"
+                      placeholder="e.g., 77.5946"
+                      value={formData.longitude}
+                      onChange={(e) => handleFieldChange('longitude', e.target.value)}
+                      onBlur={() => handleBlur('longitude')}
+                      className={`h-12 bg-[#f5f4f0] border-transparent focus:border-[#4a7c59] focus:bg-white transition-all ${
+                        errors.longitude && touched.longitude ? 'border-[#c44536] focus:border-[#c44536]' : ''
+                      }`}
+                    />
+                    {errors.longitude && touched.longitude && (
+                      <p className="text-[13px] text-[#c44536] flex items-center gap-1">
+                        <AlertCircle className="h-3.5 w-3.5" />
+                        {errors.longitude}
+                      </p>
+                    )}
+                    <p className="text-[11px] text-[#6b7669]">Range: -180 to 180</p>
+                  </div>
                 </div>
 
                 {/* Address */}

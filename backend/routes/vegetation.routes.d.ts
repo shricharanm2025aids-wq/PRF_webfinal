@@ -1,0 +1,5 @@
+declare module 'vegetation.routes' {
+  import { Router } from 'express';
+  const router: Router;
+  export = router;
+}

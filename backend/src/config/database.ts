@@ -13,6 +13,13 @@ let mongoServer: any = null;
 export const isDatabaseConnected = (): boolean => isConnected;
 
 export const connectDatabase = async (): Promise<void> => {
+  // Skip database connection if SKIP_DATABASE is set
+  if (process.env.SKIP_DATABASE === 'true') {
+    console.log('⏭️  Database connection skipped (SKIP_DATABASE=true)');
+    console.log('📝 Note: API calls requiring database will fail.');
+    return;
+  }
+
   try {
     const options = {
       serverSelectionTimeoutMS: 5000,

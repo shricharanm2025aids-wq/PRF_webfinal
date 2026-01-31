@@ -5,6 +5,8 @@ export interface ILand {
   city: string;
   surveyNumber: string;
   address?: string;
+  latitude?: number;
+  longitude?: number;
 }
 
 export interface IPersonalDetails {
@@ -34,7 +36,29 @@ const LandSchema = new Schema<ILand>({
   state: { type: String, required: true },
   city: { type: String, required: true },
   surveyNumber: { type: String, required: true },
-  address: { type: String }
+  address: { type: String },
+  latitude: { 
+    type: Number,
+    min: -90,
+    max: 90,
+    validate: {
+      validator: function(v: number) {
+        return v >= -90 && v <= 90;
+      },
+      message: 'Latitude must be between -90 and 90 degrees'
+    }
+  },
+  longitude: { 
+    type: Number,
+    min: -180,
+    max: 180,
+    validate: {
+      validator: function(v: number) {
+        return v >= -180 && v <= 180;
+      },
+      message: 'Longitude must be between -180 and 180 degrees'
+    }
+  }
 }, { _id: true });
 
 const PersonalDetailsSchema = new Schema<IPersonalDetails>({

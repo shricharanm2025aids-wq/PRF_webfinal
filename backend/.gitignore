@@ -32,3 +32,9 @@ Thumbs.db
 # Testing
 coverage/
 .nyc_output/
+
+# Google Earth Engine Credentials (CRITICAL - NEVER COMMIT)
+credentials/
+ee-private-key.json
+*-private-key.json
+*.pem

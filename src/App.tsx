@@ -34,6 +34,8 @@ export interface LandData {
   city: string;
   surveyNumber: string;
   address?: string;
+  latitude?: number;
+  longitude?: number;
 }
 
 interface UserData {

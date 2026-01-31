@@ -47,7 +47,7 @@ export const addLand = async (req: Request, res: Response): Promise<void> => {
     }
 
     const userId = (req as any).user?.id;
-    const { state, city, surveyNumber, address } = req.body;
+    const { state, city, surveyNumber, address, latitude, longitude } = req.body;
 
     const user = await User.findById(userId);
     if (!user) {
@@ -62,7 +62,9 @@ export const addLand = async (req: Request, res: Response): Promise<void> => {
       state,
       city,
       surveyNumber,
-      address
+      address,
+      ...(latitude !== undefined && latitude !== null && latitude !== '' ? { latitude: parseFloat(latitude) } : {}),
+      ...(longitude !== undefined && longitude !== null && longitude !== '' ? { longitude: parseFloat(longitude) } : {})
     };
 
     user.lands.push(newLand);
@@ -100,7 +102,7 @@ export const updateLand = async (req: Request, res: Response): Promise<void> => 
   try {
     const userId = (req as any).user?.id;
     const landIndex = parseInt(req.params.landIndex);
-    const { state, city, surveyNumber, address } = req.body;
+    const { state, city, surveyNumber, address, latitude, longitude } = req.body;
 
     const user = await User.findById(userId);
     if (!user) {
@@ -123,7 +125,9 @@ export const updateLand = async (req: Request, res: Response): Promise<void> => 
       state: state || user.lands[landIndex].state,
       city: city || user.lands[landIndex].city,
       surveyNumber: surveyNumber || user.lands[landIndex].surveyNumber,
-      address: address || user.lands[landIndex].address
+      address: address || user.lands[landIndex].address,
+      latitude: latitude !== undefined ? parseFloat(latitude) : user.lands[landIndex].latitude,
+      longitude: longitude !== undefined ? parseFloat(longitude) : user.lands[landIndex].longitude
     };
 
     user.lastUpdated = new Date();
